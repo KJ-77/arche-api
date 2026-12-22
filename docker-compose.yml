@@ -1,0 +1,17 @@
+# The local database. Port 5450 stays clear of a Postgres already installed on 5432.
+name: arche
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: arche
+      POSTGRES_PASSWORD: arche
+      POSTGRES_DB: arche
+    ports: ["127.0.0.1:5450:5432"]
+    # Kept in memory: stopping the container clears it, and no volume is left behind on disk.
+    tmpfs: ["/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arche"]
+      interval: 1s
+      timeout: 3s
+      retries: 30

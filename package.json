@@ -1,0 +1,40 @@
+{
+  "name": "arche-api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "tsx watch --env-file=.env src/server.ts",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "db:up": "docker compose up -d --wait && pnpm db:migrate",
+    "db:down": "docker compose down",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx --env-file=.env scripts/migrate.ts",
+    "openapi": "tsx scripts/write-openapi.ts"
+  },
+  "dependencies": {
+    "@hono/aws-lambda": "^1.0.0",
+    "@hono/zod-openapi": "^1.6.5",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^5.0.0",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@hono/node-server": "^2.1.13",
+    "@scalar/hono-api-reference": "^0.12.0",
+    "@testcontainers/postgresql": "^12.2.1",
+    "@types/aws-lambda": "^8.10.164",
+    "@types/node": "^24.19.1",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
+    "jose": "^6.3.1",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.0"
+  }
+}

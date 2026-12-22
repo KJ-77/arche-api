@@ -1,0 +1,12 @@
+# Dependencies can't run install scripts unless they're allowed here.
+allowBuilds:
+  esbuild: true
+  # Optional native code pulled in by Testcontainers. It isn't needed to talk to a local Docker.
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
+
+# New releases wait 24 hours before they can be installed, with no silent exceptions: most hijacked
+# packages are caught and pulled within that time.
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
