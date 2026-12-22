@@ -1,6 +1,6 @@
-import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { loadConfig } from '../src/config';
 import { connect } from '../src/db/client';
+import { applyMigrations } from '../src/db/migrate';
 
 // For the local database only. Deployed ones are migrated by their release, never from a laptop.
 const { DATABASE_URL } = loadConfig();
@@ -11,7 +11,7 @@ if (!['localhost', '127.0.0.1', '[::1]'].includes(hostname)) {
 
 const { db, close } = connect(DATABASE_URL, { max: 1 });
 try {
-  await migrate(db, { migrationsFolder: './drizzle' });
+  await applyMigrations(db);
   console.log('Migrations are up to date.');
 } finally {
   await close();

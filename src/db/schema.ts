@@ -5,7 +5,9 @@ const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull(
 
 export const users = pgTable('users', {
   // uuidv7 ids sort by creation time, which keeps index inserts at the end and gives lists a cursor.
-  id: uuid('id').primaryKey().default(sql`uuidv7()`),
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`uuidv7()`),
   /** The sign-in provider's id. Everything else points at `id`, so changing provider touches one column. */
   authSubject: text('auth_subject').notNull().unique('users_auth_subject_key'),
   createdAt: createdAt(),
@@ -14,7 +16,9 @@ export const users = pgTable('users', {
 export const notes = pgTable(
   'notes',
   {
-    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
     ownerId: uuid('owner_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),

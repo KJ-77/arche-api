@@ -12,7 +12,7 @@ export function connect(connectionString: string, options: { max: number }) {
     statement_timeout: 10_000,
   });
   // An idle connection can drop (a database restart). Unhandled, that would end the process.
-  pool.on('error', () => {});
+  pool.on('error', () => undefined);
   return { db: drizzle(pool, { schema }), close: () => pool.end() };
 }
 
