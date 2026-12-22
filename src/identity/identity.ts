@@ -8,4 +8,4 @@ export type Identity = { subject: string };
  * Port: turns a request into an identity, or null when nobody is signed in.
  * Deployed, `gateway.ts` answers it. On a developer's machine, `local.ts` does.
  */
-export type IdentityResolver = (c: Context<AppEnv>) => Promise<Identity | null>;
+export type IdentityResolver = (c: Context<AppEnv>) => Identity | null | Promise<Identity | null>;

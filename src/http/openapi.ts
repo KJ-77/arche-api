@@ -4,7 +4,9 @@ import type { AppEnv } from './env';
 export const errorSchema = z
   .object({
     error: z.object({
-      code: z.string().openapi({ example: 'NOTE_NOT_FOUND', description: 'Stable. Branch on this, not on the message.' }),
+      code: z
+        .string()
+        .openapi({ example: 'NOTE_NOT_FOUND', description: 'Stable. Branch on this, not on the message.' }),
       message: z.string(),
       requestId: z.string().openapi({ description: 'Quote this when reporting a problem.' }),
       issues: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
@@ -39,7 +41,14 @@ export const createRouter = () =>
       if (result.success) return;
       const issues = result.error.issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message }));
       return c.json(
-        { error: { code: 'VALIDATION_FAILED', message: 'The request is not valid.', requestId: c.var.requestId, issues } },
+        {
+          error: {
+            code: 'VALIDATION_FAILED',
+            message: 'The request is not valid.',
+            requestId: c.var.requestId,
+            issues,
+          },
+        },
         400,
       );
     },

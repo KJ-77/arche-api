@@ -7,8 +7,8 @@ export function buildDocument() {
   const unused = {} as Pick<AppDependencies, 'users' | 'notes'>;
   const app = createApp({
     ...unused,
-    identify: async () => null,
-    ping: async () => undefined,
+    identify: () => null,
+    ping: () => Promise.resolve(),
     logger: pino({ level: 'silent' }),
   });
   return { app, document: app.getOpenAPI31Document(documentInfo) };

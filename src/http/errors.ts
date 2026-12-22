@@ -27,7 +27,10 @@ export const errorHandler =
     }
     if (error instanceof HTTPException && error.status < 500) {
       const code = error.status === 413 ? 'BODY_TOO_LARGE' : 'BAD_REQUEST';
-      return c.json({ error: { code, message: error.message || 'The request is not valid.', requestId } }, error.status);
+      return c.json(
+        { error: { code, message: error.message || 'The request is not valid.', requestId } },
+        error.status,
+      );
     }
     logger.error({ requestId, err: loggable(error) }, 'unhandled error');
     // The details stay in the log. The caller gets an id that finds them.

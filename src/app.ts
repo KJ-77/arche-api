@@ -35,7 +35,11 @@ const healthRoute = createRoute({
 
 export function createApp({ identify, users, notes, ping, logger }: AppDependencies) {
   const app = createRouter();
-  app.openAPIRegistry.registerComponent('securitySchemes', 'bearer', { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' });
+  app.openAPIRegistry.registerComponent('securitySchemes', 'bearer', {
+    type: 'http',
+    scheme: 'bearer',
+    bearerFormat: 'JWT',
+  });
   app.onError(errorHandler(logger));
   app.notFound(notFoundHandler);
   app.use(requestLog(logger));

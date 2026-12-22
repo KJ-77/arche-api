@@ -1,0 +1,14 @@
+pg_version = "18.0"
+# Drizzle applies every new migration in one transaction.
+assume_in_transaction = true
+
+excluded_rules = [
+  # src/db/migrate.ts sets both for every run.
+  "require-lock-timeout",
+  "require-statement-timeout",
+  # About how long a change locks its table. Ours are small, so it's milliseconds, and the alternatives
+  # don't work inside a transaction. Remove these once a table passes a million rows.
+  "require-concurrent-index-creation",
+  "constraint-missing-not-valid",
+  "adding-not-nullable-field",
+]
