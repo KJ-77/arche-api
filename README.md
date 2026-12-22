@@ -21,13 +21,27 @@ The database lives in memory, so stopping its container clears it. `pnpm db:up` 
 
 ## How it's organised
 
-| Folder | What lives there |
-|---|---|
-| `src/modules/<name>/` | A feature: `*.service.ts` holds the rules, `*.routes.ts` speaks HTTP, `*.repository.ts` speaks Postgres |
-| `src/identity/` | Who is calling: API Gateway's checked claims when deployed, local tokens on your machine |
-| `src/db/`, `drizzle/` | The schema, and the migrations generated from it |
-| `src/http/` | Errors, logging, the sign-in check, documentation helpers |
-| `src/lambda.ts`, `src/server.ts` | The two entry points. Nothing else knows where the app runs |
+| Folder                           | What lives there                                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `src/modules/<name>/`            | A feature: `*.service.ts` holds the rules, `*.routes.ts` speaks HTTP, `*.repository.ts` speaks Postgres |
+| `src/identity/`                  | Who is calling: API Gateway's checked claims when deployed, local tokens on your machine                |
+| `src/db/`, `drizzle/`            | The schema, and the migrations generated from it                                                        |
+| `src/http/`                      | Errors, logging, the sign-in check, documentation helpers                                               |
+| `src/lambda.ts`, `src/server.ts` | The two entry points. Nothing else knows where the app runs                                             |
+
+## Checks
+
+`pnpm verify` runs everything at once: types, lint, formatting, folder boundaries, tests on a real Postgres, unsafe database migrations, leaked secrets and vulnerable packages. GitHub Actions runs the same command on every pull request.
+
+When the checks finish, a second workflow comments on the pull request with a one-page report. It gives the change a risk level, links to the exact lines worth reading, and says what can be skipped. `pnpm report` prints the same page for the files as they are now.
+
+- **Low:** wording, styling, documentation or new tests. Nothing to read.
+- **Normal:** a feature. The summary is enough.
+- **High:** signing in, money, data, the build or the checks themselves. The report names the lines.
+
+The rules are in [`scripts/risk-rules.ts`](scripts/risk-rules.ts), in plain order from top to bottom. The report always runs from `main`, so a pull request can't change how it is judged. [`ruleset-main.json`](.github/ruleset-main.json) holds the branch rules: changes reach `main` through a pull request with green checks.
+
+For an API, the report also says whether the change breaks apps that already call it, and shows the SQL of new migrations.
 
 ## Common tasks
 
