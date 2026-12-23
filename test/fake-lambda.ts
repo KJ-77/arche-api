@@ -60,7 +60,10 @@ export async function fakeLambda(settingsOf: (name: string) => Record<string, st
   const front = await serve(async (incoming, response) => {
     const url = incoming.url ?? '';
     const { FunctionVersion } = get(gateway.api).live;
-    if (url.startsWith('/v1')) return response.writeHead(401).end('{"message":"Unauthorized"}');
+    // The routes of the real gateway: GET /health, and /v1/{proxy+} for signed-in people, which needs something
+    // after the last slash.
+    if (/^\/v1\/[^/?]/.test(url)) return response.writeHead(401).end('{"message":"Unauthorized"}');
+    if (url !== '/health') return response.writeHead(404).end('{"message":"Not Found"}');
     if (FunctionVersion === gateway.brokenFor)
       return response.writeHead(500).end('{"message":"Internal Server Error"}');
     const { statusCode, body } = (await call(gateway.api, FunctionVersion, request('GET', url))) as {

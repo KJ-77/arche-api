@@ -78,34 +78,37 @@ async function ship(folder: string, address: string): Promise<void> {
   );
   if (!next) throw new Error(`AWS didn't say which version of ${api} it made.`);
   await waitUntilPublishedVersionActive(waiting, { FunctionName: api, Qualifier: next });
-  const health = (await call(api, askForHealth, next)) as { statusCode: number; body: string };
-  if (health.statusCode !== 200) {
-    throw new Error(`Version ${next} isn't healthy, so nobody gets it: ${health.body}`);
-  }
 
   const current = await live();
-  if (current.version === next) {
-    say(`Version ${next} was already live on ${environment}.`);
-    return;
-  }
-  await goLive({ version: next, before: current.version });
-  try {
-    await tryAsVisitor(address, next);
-  } catch (error) {
-    await goLive(current);
-    throw new Error(`Version ${next} failed for visitors, so ${current.version} is back. ${String(error)}`, {
-      cause: error,
-    });
-  }
-  say(`✅ Version ${next} is live on ${environment}. The one before was ${current.version}.`);
+  await giveToVisitors(next, current, address);
+  const before = next === current.version ? 'It already was.' : `The one before was ${current.version}.`;
+  say(`✅ Version ${next} is live on ${environment}. ${before}`);
 }
 
 async function goBack(address: string): Promise<void> {
-  const { version, before } = await live();
-  if (!before) throw new Error('There is no version to go back to.');
-  await goLive({ version: before, before: version });
-  await tryAsVisitor(address, before);
-  say(`✅ Back on version ${before} on ${environment}. The database keeps its latest changes.`);
+  const current = await live();
+  if (!current.before) throw new Error('There is no version to go back to.');
+  await giveToVisitors(current.before, current, address);
+  say(`✅ Back on version ${current.before} on ${environment}. The database keeps its latest changes.`);
+}
+
+/** Only a healthy version, and only for as long as it works for them. */
+async function giveToVisitors(version: string, current: Live, address: string): Promise<void> {
+  const health = (await call(api, askForHealth, version)) as { statusCode: number; body: string };
+  if (health.statusCode !== 200) {
+    throw new Error(`Version ${version} isn't healthy, so nobody gets it: ${health.body}`);
+  }
+  // The same code shipped twice stays the same version, and there's nothing to switch.
+  if (version === current.version) return;
+  await goLive({ version, before: current.version });
+  try {
+    await tryAsVisitor(address, version);
+  } catch (error) {
+    await goLive(current);
+    throw new Error(`Version ${version} failed for visitors, so ${current.version} is back. ${String(error)}`, {
+      cause: error,
+    });
+  }
 }
 
 /** Which version visitors get, and which they got before that. */
@@ -159,8 +162,9 @@ async function whatIsWrong(address: string, version: string): Promise<string | n
   const answeredBy = (JSON.parse(text) as { version: string }).version;
   if (answeredBy !== version) return `Visitors still get version ${answeredBy}.`;
 
-  const locked = await fetch(`${address}/v1/`, { signal: AbortSignal.timeout(10_000) });
-  if (locked.status !== 401) return `${address}/v1/ answered ${locked.status} without a token, instead of 401.`;
+  // Any path will do: the gateway refuses it before the app sees it.
+  const locked = await fetch(`${address}/v1/anything`, { signal: AbortSignal.timeout(10_000) });
+  if (locked.status !== 401) return `${address}/v1/anything answered ${locked.status} without a token, not 401.`;
   return null;
 }
 

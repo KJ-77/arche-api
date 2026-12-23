@@ -94,6 +94,14 @@ describe('a release', { timeout: 90_000 }, () => {
     expect(created).toMatchObject({ statusCode: 201 });
   });
 
+  it('does not go back to a version that no longer works', async () => {
+    // Before the first release there was only the placeholder.
+    const { failed, output } = await ship('--back');
+    expect(failed).toBe(true);
+    expect(output).toContain("Version 1 isn't healthy, so nobody gets it");
+    expect(liveVersion()).toBe('2');
+  });
+
   it('never gives visitors a version that cannot start', async () => {
     const { failed, output } = await ship(
       '--from',
