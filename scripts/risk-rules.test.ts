@@ -37,6 +37,8 @@ const cases: [name: string, level: Level, file: string, versions: Versions, from
   ['deleting data', 'high', 'src/modules/notes/notes.repository.ts', { before: 'a', after: 'a\ndb.delete(notes)' }],
   ['money', 'high', 'src/modules/orders/orders.service.ts', { after: 'const total = price * quantity;' }],
   ['raw SQL', 'high', 'src/modules/notes/notes.repository.ts', { before: 'a', after: 'a\nsql.raw(order)' }],
+  ['which files stay out of the repo', 'high', '.gitignore', { before: 'local/', after: '' }],
+  ['a .gitignore inside a folder', 'high', 'src/.gitignore', { after: '*.ts' }],
   ['the pipeline', 'high', '.github/workflows/checks.yml', edited],
   ['these rules', 'high', 'scripts/risk-rules.ts', edited],
   ['which migrations count as safe', 'high', '.squawk.toml', edited],
