@@ -1,13 +1,14 @@
 import { handle } from '@hono/aws-lambda';
 import { createApp } from './app';
-import { loadConfig } from './config';
+import { loadDeployment } from './config';
 import { connect } from './db/client';
 import { dependencies } from './dependencies';
 import { gatewayIdentity } from './identity/gateway';
+import { readSecret } from './secrets';
 
 // Runs once per instance, then every request on that instance reuses it. This is the only file that
 // knows the API runs on Lambda.
-const config = loadConfig();
-const { db } = connect(config.DATABASE_URL, { max: 1 });
+const { corner, secretNames, login, logLevel } = loadDeployment();
+const { db } = connect(login(corner.app, await readSecret(secretNames.app)), { max: 1 });
 
-export const handler = handle(createApp(dependencies(db, gatewayIdentity, config.LOG_LEVEL)));
+export const handler = handle(createApp(dependencies(db, gatewayIdentity, logLevel)));

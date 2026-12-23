@@ -16,6 +16,7 @@
     "test": "vitest run",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "build:lambda": "tsx scripts/build-lambda.ts",
     "db:up": "docker compose up -d --wait && pnpm db:migrate",
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
@@ -23,6 +24,7 @@
     "openapi": "tsx scripts/write-openapi.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-ssm": "^3.1150.0",
     "@hono/aws-lambda": "^1.0.0",
     "@hono/zod-openapi": "^1.6.5",
     "drizzle-orm": "^0.45.4",
@@ -42,6 +44,7 @@
     "@types/pg": "^8.23.1",
     "dependency-cruiser": "^18.9.0",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.0",
     "eslint": "^10.16.0",
     "globals": "^17.12.0",
     "jose": "^6.3.1",

@@ -34,6 +34,8 @@ export const rules: Rule[] = [
     files: ['src/app.ts', 'src/lambda.ts', 'src/server.ts', 'src/config.ts', 'src/dependencies.ts'],
     what: 'how the app starts and what guards it',
   },
+  { level: 'high', files: ['src/secrets.ts'], what: 'where passwords are kept' },
+  { level: 'high', files: ['src/migrator.ts'], what: 'the database' },
   { level: 'high', files: ['package.json'], when: addsPackagesOrCommands, what: 'a new package or command' },
   { level: 'high', files: ['pnpm-workspace.yaml', '.env.example', '.node-version'], what: 'how the app is built' },
 

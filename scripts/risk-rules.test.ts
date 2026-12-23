@@ -28,6 +28,8 @@ const cases: [name: string, level: Level, file: string, versions: Versions, from
   ['which users exist', 'high', 'src/modules/users/users.repository.ts', edited],
   ['what errors reveal', 'high', 'src/http/errors.ts', edited],
   ['what guards the app', 'high', 'src/app.ts', edited],
+  ['where passwords are kept', 'high', 'src/secrets.ts', edited],
+  ['what changes the databases', 'high', 'src/migrator.ts', edited],
   [
     'whose data a query returns',
     'high',

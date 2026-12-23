@@ -38,8 +38,22 @@ export default {
       name: 'local-sign-in-is-never-deployed',
       comment: 'It accepts any email address, so nothing that Lambda loads may lead to it, however indirectly.',
       severity: 'error',
-      from: { path: '^src/lambda\\.ts$' },
+      from: { path: '^src/(lambda|migrator)\\.ts$' },
       to: { path: '^src/identity/local\\.ts$', reachable: true },
+    },
+    {
+      name: 'the-api-never-changes-tables',
+      comment: 'The function the internet reaches carries no code that could. The migrator does that.',
+      severity: 'error',
+      from: { path: '^src/lambda\\.ts$' },
+      to: { path: '^src/db/(migrate|provision)\\.ts$', reachable: true },
+    },
+    {
+      name: 'only-the-functions-read-secrets',
+      comment: 'They read them once at startup and pass on a connection, so no feature ever holds a password.',
+      severity: 'error',
+      from: { path: '^src/', pathNot: '^src/(lambda|migrator)\\.ts$' },
+      to: { path: '^src/secrets\\.ts$' },
     },
     {
       name: 'no-dev-packages-in-deployed-code',
