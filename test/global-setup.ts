@@ -27,7 +27,7 @@ export default async function setup(project: TestProject) {
 
   const master = { ...server, database: 'postgres', user: 'master', password: 'master' };
   const corner = cornerOf('arche', 'test');
-  const passwords = { owner: 'owner-password', app: 'app-password' };
+  const passwords = { owner: 'owner-password', app: 'app-password', reader: 'reader-password' };
   await provision(master, corner, passwords, { connections: 20, statementTimeout: '10s' });
   const owner = { ...server, database: corner.database, user: corner.owner, password: passwords.owner };
   const app = { ...server, database: corner.database, user: corner.app, password: passwords.app };

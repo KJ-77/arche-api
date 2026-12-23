@@ -39,6 +39,8 @@ The database lives in memory, so stopping its container clears it. `pnpm db:up` 
 
 Staging and production are two databases on one Postgres server, so a second environment costs next to nothing. Neither can open the other's database, and staging can hold only a few connections, so it can't starve production.
 
+Each database also has a `reader` login for people, to look at the data in DBeaver, pgAdmin or Drizzle Studio without being able to change it.
+
 The migrator generates the passwords and keeps them in AWS Parameter Store. They never pass through a laptop, a pipeline or a repository.
 
 The tests go through a whole first deploy with these same two bundles, from an empty server to an answered request. The infrastructure sets the variables they start with:
@@ -69,5 +71,6 @@ For an API, the report also says whether the change breaks apps that already cal
 
 - **Change the database:** edit `src/db/schema.ts`, run `pnpm db:generate --name <what-changed>`, read the SQL, then run `pnpm db:migrate`.
 - **Change the API:** edit the route, then run `pnpm openapi`. The change shows up in `openapi.json`, which the web app builds its types from.
+- **Look at the data:** `pnpm db:studio` opens Drizzle Studio on the local database. Set `DATABASE_URL` first to open another one.
 - **Test:** `pnpm test` starts a throwaway Postgres in Docker and runs every test against it.
 - **Let another app test against it:** `pnpm dev:throwaway` starts the real server on port 3199, with a database that disappears when it stops.

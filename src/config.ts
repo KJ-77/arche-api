@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Target } from './db/client';
-import { type Corner, cornerOf } from './db/corner';
+import { type Corner, type Passwords, cornerOf } from './db/corner';
 
 const logLevel = z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'silent']).default('info');
 
@@ -27,7 +27,7 @@ export type Deployment = {
   corner: Corner;
   logLevel: string;
   /** Where each password is kept. A function may only read the ones it needs. */
-  secretNames: { master: string; owner: string; app: string };
+  secretNames: Passwords & { master: string };
   /** A login on this environment's database server. */
   login: (user: string, password: string, database?: string) => Target;
 };
@@ -43,6 +43,7 @@ export function loadDeployment(env?: NodeJS.ProcessEnv): Deployment {
       master: `/${PROJECT}/shared/database/master-password`,
       owner: `/${PROJECT}/${ENVIRONMENT}/database/owner-password`,
       app: `/${PROJECT}/${ENVIRONMENT}/database/app-password`,
+      reader: `/${PROJECT}/${ENVIRONMENT}/database/reader-password`,
     },
     login: (user, password, database = corner.database) => ({
       host,

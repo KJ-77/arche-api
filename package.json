@@ -20,6 +20,7 @@
     "db:up": "docker compose up -d --wait && pnpm db:migrate",
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
+    "db:studio": "drizzle-kit studio",
     "db:migrate": "tsx --env-file=.env scripts/migrate.ts",
     "openapi": "tsx scripts/write-openapi.ts"
   },

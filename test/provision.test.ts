@@ -8,12 +8,16 @@ import { scramVerifier } from '../src/db/scram';
 const { master } = inject('logins');
 const staging = cornerOf('arche', 'staging');
 const production = cornerOf('arche', 'production');
-const passwords = { owner: 'first-owner', app: 'first-app' };
+const passwords = { owner: 'first-owner', app: 'first-app', reader: 'first-reader' };
 const limits = { connections: 2, statementTimeout: '300ms' };
 
 const open: Client[] = [];
 /** Connects as one of a corner's logins, to that corner's database unless told otherwise. */
-async function signIn(corner: Corner, login: 'owner' | 'app', change: Partial<Target> = {}): Promise<Client> {
+async function signIn(
+  corner: Corner,
+  login: 'owner' | 'app' | 'reader',
+  change: Partial<Target> = {},
+): Promise<Client> {
   const client = new Client({
     ...master,
     database: corner.database,
@@ -43,14 +47,15 @@ afterEach(async () => {
 });
 
 describe('two environments on one server', () => {
-  it("can't open each other's database, with either login", async () => {
+  it("can't open each other's database, with any login", async () => {
     for (const [mine, theirs] of [
       [staging, production],
       [production, staging],
     ] as const) {
-      expect(await refusal(signIn(mine, 'app', { database: theirs.database }))).toBe(DENIED);
-      expect(await refusal(signIn(mine, 'owner', { database: theirs.database }))).toBe(DENIED);
-      await signIn(mine, 'app');
+      for (const login of ['owner', 'app', 'reader'] as const) {
+        expect(await refusal(signIn(mine, login, { database: theirs.database })), login).toBe(DENIED);
+        await signIn(mine, login);
+      }
     }
   });
 
@@ -71,6 +76,27 @@ describe('two environments on one server', () => {
       `set role ${staging.owner}`,
     ]) {
       expect(await refusal(app.query(statement)), statement).toBe(DENIED);
+    }
+  });
+
+  it('let a person see everything and change nothing', async () => {
+    const owner = await signIn(staging, 'owner');
+    await owner.query('create table records (id int primary key)');
+    await owner.query('insert into records values (1)');
+    const reader = await signIn(staging, 'reader');
+    expect((await reader.query('select * from records')).rowCount).toBe(1);
+
+    for (const statement of [
+      'insert into records values (2)',
+      'update records set id = 2',
+      'delete from records',
+      'truncate records',
+      'drop table records',
+      'create table mine (id int)',
+      `set role ${staging.owner}`,
+      `set role ${staging.app}`,
+    ]) {
+      expect(await refusal(reader.query(statement)), statement).toBe(DENIED);
     }
   });
 

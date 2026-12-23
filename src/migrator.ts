@@ -34,7 +34,11 @@ async function setUp({ corner, secretNames, login }: Deployment): Promise<void> 
     }),
   );
   const master = login(settings.DATABASE_MASTER_USER, await readSecret(secretNames.master), 'postgres');
-  const passwords = { owner: await findOrCreate(secretNames.owner), app: await findOrCreate(secretNames.app) };
+  const passwords = {
+    owner: await findOrCreate(secretNames.owner),
+    app: await findOrCreate(secretNames.app),
+    reader: await findOrCreate(secretNames.reader),
+  };
   await provision(master, corner, passwords, { connections: settings.APP_CONNECTIONS, statementTimeout: '10s' });
 }
 

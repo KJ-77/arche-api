@@ -1,6 +1,6 @@
 /**
- * One environment's corner of the shared Postgres server. Staging and production live side by side, and
- * neither login of one can open the other's database.
+ * One environment's corner of the shared Postgres server. Staging and production live side by side, and no
+ * login of one can open the other's database.
  */
 export type Corner = {
   database: string;
@@ -8,7 +8,11 @@ export type Corner = {
   owner: string;
   /** What the API uses. It reads and writes rows, and can't change or drop a table. */
   app: string;
+  /** For people, in a database client. It sees everything and can't change anything. */
+  reader: string;
 };
+
+export type Passwords = { owner: string; app: string; reader: string };
 
 export function cornerOf(project: string, environment: string): Corner {
   // Short enough that Postgres, which cuts names at 63 characters, never turns two of them into one.
@@ -18,5 +22,5 @@ export function cornerOf(project: string, environment: string): Corner {
     }
   }
   const database = `${project}_${environment}`;
-  return { database, owner: `${database}_owner`, app: `${database}_app` };
+  return { database, owner: `${database}_owner`, app: `${database}_app`, reader: `${database}_reader` };
 }
