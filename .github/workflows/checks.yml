@@ -2,8 +2,8 @@ name: Checks
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  # On main, the Staging workflow runs these before it ships anything.
+  workflow_call:
 
 # This job runs the pull request's own code, so it can read the repo and nothing else.
 permissions:

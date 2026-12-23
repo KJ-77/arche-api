@@ -41,7 +41,7 @@ Staging and production are two databases on one Postgres server, so a second env
 
 Each database also has a `reader` login for people, to look at the data in DBeaver, pgAdmin or Drizzle Studio without being able to change it.
 
-The migrator generates the passwords and keeps them in AWS Parameter Store. They never pass through a laptop, a pipeline or a repository.
+The migrator generates the passwords and keeps them in AWS Parameter Store. No pipeline and no repository ever holds one.
 
 The tests go through a whole first deploy with these same two bundles, from an empty server to an answered request. The infrastructure sets the variables they start with:
 
@@ -52,6 +52,25 @@ The tests go through a whole first deploy with these same two bundles, from an e
 | `DATABASE_PORT`, `LOG_LEVEL` | both     | `5432` and `info` unless set                   |
 | `DATABASE_MASTER_USER`       | migrator | the login the server was created with          |
 | `APP_CONNECTIONS`            | migrator | how many connections the api may hold, say `5` |
+
+## Releasing it
+
+- **Staging** gets every change that reaches `main`, by itself.
+- **Production** gets the same files when somebody presses the button: Actions, Release, Run workflow. It refuses while a `TODO(launch)` is left in the code, or when staging hasn't passed with the latest change.
+
+Both go through [`scripts/ship.ts`](scripts/ship.ts): update the database, start the new version where nobody sees it, ask it whether it's healthy, and only then give it to visitors. If it fails for them, the version before comes back by itself.
+
+To go back later, tick "Go back to the version before" next to the button. The database keeps its latest changes, so the version before has to be able to live with them. The checks refuse the usual kinds of migration that it couldn't.
+
+It needs three variables, which the infrastructure's outputs give you:
+
+```sh
+gh variable set AWS_ACCOUNT_ID --body 123456789012
+gh variable set STAGING_URL --body https://...
+gh variable set PRODUCTION_URL --body https://...
+```
+
+Until `AWS_ACCOUNT_ID` is there, changes are checked and built but not shipped.
 
 ## Checks
 

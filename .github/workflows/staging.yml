@@ -1,0 +1,76 @@
+name: Staging
+
+# Every change that reaches main goes to staging by itself: the checks again, one build, then shipping it.
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+# One at a time, and never stopped halfway.
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/checks.yml
+
+  # A job of its own, without a way into AWS, because this is where other people's packages run.
+  build:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:lambda dist
+      - run: for part in api migrator; do (cd "dist/$part" && zip -qr "../$part.zip" .); done
+      # Production gets these same files later, so they're kept for a while.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundles
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 90
+
+  ship:
+    needs: build
+    # Without infrastructure there is nowhere to ship to. The README says which variables to set.
+    if: vars.AWS_ACCOUNT_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # proves to AWS which workflow is asking
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bundles
+          path: bundles
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/arche-staging-deploy
+          aws-region: eu-central-1
+      - run: node scripts/ship.ts staging --from bundles --url "$URL"
+        env:
+          URL: ${{ vars.STAGING_URL }}

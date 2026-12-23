@@ -1,0 +1,107 @@
+name: Release
+
+# The Release button. It puts the very files staging is running into production. With the box ticked, it goes
+# back to the version before instead.
+on:
+  workflow_dispatch:
+    inputs:
+      back:
+        description: Go back to the version before
+        type: boolean
+        default: false
+
+permissions: {}
+
+# One at a time, and never stopped halfway.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read # what staging did
+      contents: read
+    outputs:
+      staging-run: ${{ steps.staging.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Nothing temporary is left in the code
+        if: ${{ !inputs.back }}
+        run: |
+          if git grep -nE 'TODO\(launch\)' -- ':!*.md'; then
+            echo '::error::The lines above are still temporary. Give them their real values first.'
+            exit 1
+          fi
+      - name: Staging passed with exactly this code
+        id: staging
+        if: ${{ !inputs.back }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/staging.yml/runs?head_sha=$GITHUB_SHA&status=success" \
+            --jq '.workflow_runs[0].id // empty')
+          if [ -z "$run" ]; then
+            echo '::error::Staging has not passed with the latest change on main. Wait for it, or fix it first.'
+            exit 1
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  ship:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read # the files staging built
+      contents: read
+      id-token: write # proves to AWS which workflow is asking
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ !inputs.back }}
+        with:
+          name: bundles
+          path: bundles
+          run-id: ${{ needs.check.outputs.staging-run }}
+          github-token: ${{ github.token }}
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/arche-production-deploy
+          aws-region: eu-central-1
+      - name: Put it live
+        if: ${{ !inputs.back }}
+        run: node scripts/ship.ts production --from bundles --url "$URL"
+        env:
+          URL: ${{ vars.PRODUCTION_URL }}
+      - name: Go back
+        if: ${{ inputs.back }}
+        run: node scripts/ship.ts production --back --url "$URL"
+        env:
+          URL: ${{ vars.PRODUCTION_URL }}
+
+  # Keeps a list of what went live and when, with every pull request in it.
+  record:
+    needs: ship
+    if: ${{ !inputs.back }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # the list is on the repo's Releases page
+    steps:
+      - run: |
+          gh release create "release-$GITHUB_RUN_NUMBER" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Release $GITHUB_RUN_NUMBER" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
