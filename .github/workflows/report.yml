@@ -1,0 +1,77 @@
+name: Report
+
+# Writes the one-page report on a pull request and labels its risk. It starts after the checks and always
+# runs from main, so a pull request can't change how it is judged. The change is only read as text here:
+# none of its code runs, because this job is allowed to write.
+on:
+  workflow_run:
+    workflows: [Checks]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: report-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    # Pull requests from forks have no entry in this list, and get no report.
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.pull_requests[0].number > 0
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read # the results of the checks
+      contents: read
+      issues: write # labels belong to issues, even on pull requests
+      pull-requests: write # the comment
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PULL: ${{ github.event.workflow_run.pull_requests[0].number }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0 # brings the branch's commits along, to compare
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true # the checks may have stopped before saving any, and the report says so
+        with:
+          name: verify
+          path: results
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Write the report
+        run: |
+          node scripts/pr-report.ts --base origin/main --head "$HEAD_SHA" --results results/verify.json \
+            --pull "$GITHUB_SERVER_URL/$GH_REPO/pull/$PULL" --level level.txt > report.md
+      - name: Comment on the pull request
+        run: |
+          marker='<!-- report -->'
+          { echo "$marker"; cat report.md; } > comment.md
+          existing=$(gh api "repos/$GH_REPO/issues/$PULL/comments" --paginate \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          if [ -n "$existing" ]; then
+            gh api --method PATCH "repos/$GH_REPO/issues/comments/$existing" --field body=@comment.md --silent
+          else
+            gh api --method POST "repos/$GH_REPO/issues/$PULL/comments" --field body=@comment.md --silent
+          fi
+      - name: Label the risk
+        run: |
+          level=$(cat level.txt)
+          gh label create 'risk: low' --color 0E8A16 --description 'Nothing to read' --force
+          gh label create 'risk: normal' --color FBCA04 --description 'The summary is enough' --force
+          gh label create 'risk: high' --color B60205 --description 'Read the lines the report names' --force
+          for other in low normal high; do
+            if [ "$other" != "$level" ]; then
+              gh api --method DELETE "repos/$GH_REPO/issues/$PULL/labels/risk:%20$other" --silent 2>/dev/null || true
+            fi
+          done
+          gh api --method POST "repos/$GH_REPO/issues/$PULL/labels" --field "labels[]=risk: $level" --silent

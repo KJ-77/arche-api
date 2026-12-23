@@ -11,7 +11,10 @@ export function harness(overrides: Partial<AppDependencies> = {}) {
   // Like Lambda: one connection, so code that needs two at once hangs here and not in production.
   const { db, close } = connect(inject('databaseUrl'), { max: 1 });
   const logs: Record<string, unknown>[] = [];
-  const logger = pino({ base: null }, { write: (line: string) => void logs.push(JSON.parse(line)) });
+  const logger = pino(
+    { base: null },
+    { write: (line: string) => void logs.push(JSON.parse(line) as Record<string, unknown>) },
+  );
   const app = createApp({ ...dependencies(db, localIdentity, 'silent'), logger, ...overrides });
 
   beforeEach(async () => {

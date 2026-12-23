@@ -4,7 +4,10 @@ import type { Note, NotesService } from './notes.service';
 
 // Postgres text can't hold a NUL character, so refuse it here rather than fail on the insert.
 const text = (max: number) =>
-  z.string().max(max).refine((value) => !value.includes('\0'), 'Contains an invalid character');
+  z
+    .string()
+    .max(max)
+    .refine((value) => !value.includes('\0'), 'Contains an invalid character');
 const title = text(200).trim().min(1).openapi({ example: 'Groceries' });
 const body = text(10_000).openapi({ example: 'Milk, eggs, coffee' });
 
@@ -14,7 +17,10 @@ export const noteSchema = z
 export const notesPageSchema = z
   .object({
     items: z.array(noteSchema),
-    nextCursor: z.uuid().nullable().openapi({ description: 'Pass as `cursor` for the next page. Null on the last one.' }),
+    nextCursor: z
+      .uuid()
+      .nullable()
+      .openapi({ description: 'Pass as `cursor` for the next page. Null on the last one.' }),
   })
   .openapi('NotesPage');
 const newNoteSchema = z.object({ title, body: body.default('') }).openapi('NewNote');
@@ -89,10 +95,12 @@ export function notesRoutes(notes: NotesService) {
         summary: 'Change a note',
         description: 'Fields you leave out stay as they are.',
         request: { params, body: { required: true, ...json(noteChangesSchema) } },
-        responses: { 200: { description: 'The changed note', ...json(noteSchema) }, ...errorResponses(400, 401, 404, 413) },
+        responses: {
+          200: { description: 'The changed note', ...json(noteSchema) },
+          ...errorResponses(400, 401, 404, 413),
+        },
       }),
-      async (c) =>
-        c.json(present(await notes.update(c.var.userId, c.req.valid('param').id, c.req.valid('json'))), 200),
+      async (c) => c.json(present(await notes.update(c.var.userId, c.req.valid('param').id, c.req.valid('json'))), 200),
     )
     .openapi(
       createRoute({

@@ -25,7 +25,10 @@ export function notesRepository(db: Database): NotesRepository {
         .limit(limit),
     find: async (ownerId, id) => (await db.select(columns).from(notes).where(owned(ownerId, id)))[0],
     async create(ownerId, note) {
-      const [row] = await db.insert(notes).values({ ...note, ownerId }).returning(columns);
+      const [row] = await db
+        .insert(notes)
+        .values({ ...note, ownerId })
+        .returning(columns);
       if (!row) throw new Error('The insert returned no row');
       return row;
     },

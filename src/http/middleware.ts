@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import { routePath } from 'hono/route';
 import type { Logger } from 'pino';
 import type { IdentityResolver } from '../identity/identity';
@@ -8,7 +8,7 @@ import type { AppEnv } from './env';
 
 /** One log line per request. Never the body, the query string or the token. */
 export const requestLog = (logger: Logger) =>
-  createMiddleware<AppEnv>(async (c, next) => {
+  defineMiddleware<AppEnv>(async (c, next) => {
     const started = performance.now();
     c.set('requestId', randomUUID());
     c.header('x-request-id', c.var.requestId);
@@ -27,7 +27,7 @@ export const requestLog = (logger: Logger) =>
   });
 
 export const requireUser = (identify: IdentityResolver, users: UsersRepository) =>
-  createMiddleware<AppEnv>(async (c, next) => {
+  defineMiddleware<AppEnv>(async (c, next) => {
     const identity = await identify(c);
     if (!identity) {
       const { requestId } = c.var;

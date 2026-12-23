@@ -1,0 +1,6 @@
+# Generated.
+pnpm-lock.yaml
+openapi.json
+drizzle/
+local/
+*.local.*
