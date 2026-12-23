@@ -2,10 +2,13 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import * as schema from './schema';
 
+/** One login to one database. With `ssl`, the server also has to prove it is who it claims to be. */
+export type Target = { host: string; port: number; database: string; user: string; password: string; ssl: boolean };
+
 /** `max` is 1 on Lambda, where an instance serves one request at a time. */
-export function connect(connectionString: string, options: { max: number }) {
+export function connect(target: string | Target, options: { max: number }) {
   const pool = new Pool({
-    connectionString,
+    ...(typeof target === 'string' ? { connectionString: target } : target),
     max: options.max,
     connectionTimeoutMillis: 5_000,
     // A stuck query gives its connection back instead of holding it until the caller times out.
