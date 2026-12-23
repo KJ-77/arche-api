@@ -4,6 +4,8 @@ name: Staging
 on:
   push:
     branches: [main]
+  # Also by hand, for the first time: when the infrastructure is there but nothing has changed since.
+  workflow_dispatch:
 
 permissions: {}
 
@@ -48,7 +50,7 @@ jobs:
   ship:
     needs: build
     # Without infrastructure there is nowhere to ship to. The README says which variables to set.
-    if: vars.AWS_ACCOUNT_ID != ''
+    if: vars.AWS_ACCOUNT_ID != '' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
