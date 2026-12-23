@@ -11,4 +11,5 @@ import { readSecret } from './secrets';
 const { corner, secretNames, login, logLevel } = loadDeployment();
 const { db } = connect(login(corner.app, await readSecret(secretNames.app)), { max: 1 });
 
-export const handler = handle(createApp(dependencies(db, gatewayIdentity, logLevel)));
+const version = process.env.AWS_LAMBDA_FUNCTION_VERSION ?? 'unknown';
+export const handler = handle(createApp(dependencies(db, gatewayIdentity, { logLevel, version })));

@@ -11,7 +11,7 @@ import { issueLocalToken, localIdentity } from './identity/local';
 // The local entry point: the real app, plus a stand-in for sign-in and a page to browse the docs.
 const config = loadConfig();
 const { db, close } = connect(config.DATABASE_URL, { max: 10 });
-const app = createApp(dependencies(db, localIdentity, config.LOG_LEVEL));
+const app = createApp(dependencies(db, localIdentity, { logLevel: config.LOG_LEVEL, version: 'local' }));
 
 app.doc31('/openapi.json', documentInfo);
 app.get('/docs', Scalar({ url: '/openapi.json', pageTitle: 'Arche API' }));

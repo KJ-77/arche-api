@@ -9,6 +9,7 @@ export function buildDocument() {
     ...unused,
     identify: () => null,
     ping: () => Promise.resolve(),
+    version: '',
     logger: pino({ level: 'silent' }),
   });
   return { app, document: app.getOpenAPI31Document(documentInfo) };

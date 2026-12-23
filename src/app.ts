@@ -17,10 +17,12 @@ export type AppDependencies = {
   notes: NotesRepository;
   /** Resolves when the database answers. */
   ping: () => Promise<unknown>;
+  /** Which build this is. A release waits until visitors are answered by the new one. */
+  version: string;
   logger: Logger;
 };
 
-const healthSchema = z.object({ status: z.enum(['ok', 'unavailable']) }).openapi('Health');
+const healthSchema = z.object({ status: z.enum(['ok', 'unavailable']), version: z.string() }).openapi('Health');
 const healthRoute = createRoute({
   method: 'get',
   path: '/health',
@@ -33,7 +35,7 @@ const healthRoute = createRoute({
   },
 });
 
-export function createApp({ identify, users, notes, ping, logger }: AppDependencies) {
+export function createApp({ identify, users, notes, ping, version, logger }: AppDependencies) {
   const app = createRouter();
   app.openAPIRegistry.registerComponent('securitySchemes', 'bearer', {
     type: 'http',
@@ -55,10 +57,10 @@ export function createApp({ identify, users, notes, ping, logger }: AppDependenc
   app.openapi(healthRoute, async (c) => {
     try {
       await ping();
-      return c.json({ status: 'ok' as const }, 200);
+      return c.json({ status: 'ok' as const, version }, 200);
     } catch (error) {
       logger.error({ requestId: c.var.requestId, err: loggable(error) }, 'health check failed');
-      return c.json({ status: 'unavailable' as const }, 503);
+      return c.json({ status: 'unavailable' as const, version }, 503);
     }
   });
 

@@ -18,7 +18,11 @@ export function harness(overrides: Partial<AppDependencies> = {}) {
     { base: null },
     { write: (line: string) => void logs.push(JSON.parse(line) as Record<string, unknown>) },
   );
-  const app = createApp({ ...dependencies(db, localIdentity, 'silent'), logger, ...overrides });
+  const app = createApp({
+    ...dependencies(db, localIdentity, { logLevel: 'silent', version: 'test' }),
+    logger,
+    ...overrides,
+  });
 
   beforeEach(async () => {
     logs.length = 0;

@@ -7,12 +7,17 @@ import { notesRepository } from './modules/notes/notes.repository';
 import { usersRepository } from './modules/users/users.repository';
 
 /** The real adapters, shared by the local server and Lambda. */
-export function dependencies(db: Database, identify: IdentityResolver, logLevel: string): AppDependencies {
+export function dependencies(
+  db: Database,
+  identify: IdentityResolver,
+  { logLevel, version }: { logLevel: string; version: string },
+): AppDependencies {
   return {
     identify,
     users: usersRepository(db),
     notes: notesRepository(db),
     ping: () => db.execute(sql`select 1`),
+    version,
     logger: pino({ level: logLevel, base: null }),
   };
 }
