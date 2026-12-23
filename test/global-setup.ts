@@ -15,7 +15,10 @@ declare module 'vitest' {
 
 /** One throwaway Postgres per run, set up by the code that sets up the real ones. */
 export default async function setup(project: TestProject) {
-  const container = await new PostgreSqlContainer('postgres:18-alpine').start();
+  // In memory: quicker, and without the volume the image would otherwise leave on disk.
+  const container = await new PostgreSqlContainer('postgres:18-alpine')
+    .withTmpFs({ '/var/lib/postgresql': 'rw' })
+    .start();
   const server = { host: container.getHost(), port: container.getPort(), ssl: false };
 
   // RDS hands out a master login that is not a superuser. A superuser here would hide missing permissions
