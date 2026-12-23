@@ -12,6 +12,9 @@ export const rules: Rule[] = [
   { level: 'high', files: tests, when: removesTests, what: 'removed tests' },
   { level: 'low', files: ['test/**/*.test.ts', 'scripts/**/*.test.ts'], when: onlyAddsLines, what: 'new tests' },
 
+  // A line here decides what the whole world can read, or what silently goes missing. It's quick to check.
+  { level: 'high', files: ['**/.gitignore'], what: 'which files get committed' },
+
   // The checks can't be loosened without somebody looking.
   {
     level: 'high',
@@ -35,7 +38,7 @@ export const rules: Rule[] = [
   { level: 'high', files: ['pnpm-workspace.yaml', '.env.example', '.node-version'], what: 'how the app is built' },
 
   { level: 'low', files: ['**/*.md', 'LICENSE'], what: 'documentation' },
-  { level: 'low', files: ['.prettier*', '.gitignore', '.gitattributes'], what: 'editor and formatting settings' },
+  { level: 'low', files: ['.prettier*', '.gitattributes'], what: 'editor and formatting settings' },
 
   { level: 'normal', files: ['openapi.json', 'drizzle/meta/**'], what: 'generated from the code', generated: true },
   { level: 'normal', files: ['package.json', 'pnpm-lock.yaml'], what: 'package versions', generated: true },
