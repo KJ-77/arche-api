@@ -34,6 +34,8 @@ export const rules: Rule[] = [
     files: ['src/app.ts', 'src/lambda.ts', 'src/server.ts', 'src/config.ts', 'src/dependencies.ts'],
     what: 'how the app starts and what guards it',
   },
+  { level: 'high', files: ['src/secrets.ts'], what: 'where passwords are kept' },
+  { level: 'high', files: ['src/migrator.ts'], what: 'the database' },
   { level: 'high', files: ['package.json'], when: addsPackagesOrCommands, what: 'a new package or command' },
   { level: 'high', files: ['pnpm-workspace.yaml', '.env.example', '.node-version'], what: 'how the app is built' },
 
@@ -44,7 +46,9 @@ export const rules: Rule[] = [
   { level: 'normal', files: ['package.json', 'pnpm-lock.yaml'], what: 'package versions', generated: true },
   { level: 'normal', files: ['docker-compose.yml'], what: 'the local database' },
   { level: 'normal', files: tests, what: 'changed tests' },
-  { level: 'normal', files: ['src/**'], what: 'app code' },
+  // Only what's named here. A new file or folder beside these counts as high until a rule says what it is,
+  // because it may well be the most sensitive one.
+  { level: 'normal', files: ['src/modules/**', 'src/core/**', 'src/http/**', 'src/document.ts'], what: 'app code' },
 ];
 
 // Lines that are high risk wherever they turn up, added or removed.

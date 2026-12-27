@@ -27,7 +27,31 @@ The database lives in memory, so stopping its container clears it. `pnpm db:up` 
 | `src/identity/`                  | Who is calling: API Gateway's checked claims when deployed, local tokens on your machine                |
 | `src/db/`, `drizzle/`            | The schema, and the migrations generated from it                                                        |
 | `src/http/`                      | Errors, logging, the sign-in check, documentation helpers                                               |
-| `src/lambda.ts`, `src/server.ts` | The two entry points. Nothing else knows where the app runs                                             |
+| `src/lambda.ts`, `src/server.ts` | Where the app starts, deployed and on your machine. Nothing else knows where it runs                    |
+| `src/migrator.ts`                | The deployed function that sets up and updates databases                                                |
+
+## When it's deployed
+
+`pnpm build:lambda` builds two functions:
+
+- **api** answers requests. Its database login can read and write rows, and nothing else.
+- **migrator** is the only thing that changes databases. Called with `{"action":"provision"}` it creates an environment's database, logins and passwords. Called with `{"action":"migrate"}` it applies the new migrations, before the new code goes live.
+
+Staging and production are two databases on one Postgres server, so a second environment costs next to nothing. Neither can open the other's database, and staging can hold only a few connections, so it can't starve production.
+
+Each database also has a `reader` login for people, to look at the data in DBeaver, pgAdmin or Drizzle Studio without being able to change it.
+
+The migrator generates the passwords and keeps them in AWS Parameter Store. They never pass through a laptop, a pipeline or a repository.
+
+The tests go through a whole first deploy with these same two bundles, from an empty server to an answered request. The infrastructure sets the variables they start with:
+
+| Variable                     | For      | Example                                        |
+| ---------------------------- | -------- | ---------------------------------------------- |
+| `PROJECT`, `ENVIRONMENT`     | both     | `arche`, `staging`                             |
+| `DATABASE_HOST`              | both     | the server's address                           |
+| `DATABASE_PORT`, `LOG_LEVEL` | both     | `5432` and `info` unless set                   |
+| `DATABASE_MASTER_USER`       | migrator | the login the server was created with          |
+| `APP_CONNECTIONS`            | migrator | how many connections the api may hold, say `5` |
 
 ## Checks
 
@@ -47,5 +71,6 @@ For an API, the report also says whether the change breaks apps that already cal
 
 - **Change the database:** edit `src/db/schema.ts`, run `pnpm db:generate --name <what-changed>`, read the SQL, then run `pnpm db:migrate`.
 - **Change the API:** edit the route, then run `pnpm openapi`. The change shows up in `openapi.json`, which the web app builds its types from.
+- **Look at the data:** `pnpm db:studio` opens Drizzle Studio on the local database. Set `DATABASE_URL` first to open another one.
 - **Test:** `pnpm test` starts a throwaway Postgres in Docker and runs every test against it.
 - **Let another app test against it:** `pnpm dev:throwaway` starts the real server on port 3199, with a database that disappears when it stops.
