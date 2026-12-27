@@ -48,3 +48,4 @@ For an API, the report also says whether the change breaks apps that already cal
 - **Change the database:** edit `src/db/schema.ts`, run `pnpm db:generate --name <what-changed>`, read the SQL, then run `pnpm db:migrate`.
 - **Change the API:** edit the route, then run `pnpm openapi`. The change shows up in `openapi.json`, which the web app builds its types from.
 - **Test:** `pnpm test` starts a throwaway Postgres in Docker and runs every test against it.
+- **Let another app test against it:** `pnpm dev:throwaway` starts the real server on port 3199, with a database that disappears when it stops.

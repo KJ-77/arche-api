@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "tsx watch --env-file=.env src/server.ts",
+    "dev:throwaway": "tsx scripts/start-throwaway.ts",
     "verify": "node scripts/verify.ts",
     "report": "node scripts/pr-report.ts",
     "typecheck": "tsc",
