@@ -45,6 +45,8 @@ const cases: [name: string, level: Level, file: string, versions: Versions, from
   ['the pipeline', 'high', '.github/workflows/checks.yml', edited],
   ['these rules', 'high', 'scripts/risk-rules.ts', edited],
   ['which migrations count as safe', 'high', '.squawk.toml', edited],
+  ['a new file next to the ones that start the app', 'high', 'src/worker.ts', { after: 'x' }],
+  ['a new folder in the app', 'high', 'src/payments/card.ts', { after: 'x' }],
   ['a file no rule knows', 'high', 'Dockerfile', { after: 'FROM node' }],
 ];
 
